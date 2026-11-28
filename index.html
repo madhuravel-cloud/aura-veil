@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aura Shield — Two-Way Deepfake Defense</title>
+    <style>
+        :root {
+            --bg: #0b0f17;
+            --card: #131a26;
+            --border: #232f42;
+            --text: #e6edf7;
+            --muted: #8b9bb4;
+            --accent: #38bdf8;
+            --real: #22c55e;
+            --fake: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 32px 16px;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 780px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .tagline {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #eab308;
+            margin-right: 6px;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .tab {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            padding: 8px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: #06101d;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .dropzone {
+            display: block;
+            border: 1.5px dashed var(--border);
+            border-radius: 10px;
+            padding: 28px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .dropzone:hover {
+            border-color: var(--accent);
+        }
+
+        .dropzone input {
+            display: none;
+        }
+
+        video {
+            width: 100%;
+            max-height: 280px;
+            border-radius: 10px;
+            margin-top: 16px;
+            background: #000;
+            display: none;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 8px;
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #06101d;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button.primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            display: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+
+        .badge.real {
+            background: rgba(34, 197, 94, 0.18);
+            color: var(--real);
+        }
+
+        .badge.fake {
+            background: rgba(239, 68, 68, 0.18);
+            color: var(--fake);
+        }
+
+        .bar-wrap {
+            margin-top: 12px;
+        }
+
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .bar {
+            height: 8px;
+            background: #1c2536;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .meta {
+            margin-top: 12px;
+            font-size: 0.82rem;
+            color: var(--muted);
+            word-break: break-all;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 24px 0;
+        }
+
+        h3 {
+            margin: 0 0 10px;
+            font-size: 1.05rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>Aura Shield</h1>
+                <div class="tagline">
+                    <span class="status-dot" id="serverDot"></span>
+                    <span id="serverStatus">Connecting to backend...</span>
+                </div>
+            </div>
+            <div class="tabs">
+                <button type="button" class="tab active" onclick="switchTab('radar', this)">Deepfake Radar</button>
+                <button type="button" class="tab" onclick="switchTab('shield', this)">Shield Studio</button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div id="radar" class="panel active">
+                <h3>Reactive Sequence Detector (MobileNetV2 + SimpleRNN)</h3>
+                <label class="dropzone" id="radarDrop">
+                    <input type="file" id="detectFile" accept="video/*" />
+                    <div id="radarLabel">Click to select a video clip (.mp4, .avi, .mov)</div>
+                </label>
+                <video id="preview" controls></video>
+                <div class="row">
+                    <button type="button" class="primary" id="detectBtn" onclick="runDetection()" disabled>Analyze
+                        Clip</button>
+                </div>
+
+                <div class="result" id="detectResult">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="badge" id="verdictBadge">REAL</span>
+                        <span style="font-weight:700;" id="confText">0% confidence</span>
+                    </div>
+                    <div class="bar-wrap">
+                        <div class="bar-label"><span>Real Probability</span><span id="realPct">0%</span></div>
+                        <div class="bar">
+                            <div class="bar-fill" id="realBar" style="background:var(--real);width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="bar-wrap">
+                        <div class="bar-label"><span>Fake Probability</span><span id="fakePct">0%</span></div>
+                        <div class="bar">
+                            <div class="bar-fill" id="fakeBar" style="background:var(--fake);width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="meta" id="detectMeta"></div>
+                </div>
+            </div>
+
+            <div id="shield" class="panel">
+                <h3>1. Sign Original Media (C2PA Provenance Manifest)</h3>
+                <div class="row">
+                    <input type="text" id="creatorInput" placeholder="Creator name (e.g., Madhuravel T)" />
+                    <input type="file" id="signFile" style="color:var(--muted);padding-top:8px;" />
+                    <button type="button" class="primary" onclick="signAsset()">Sign & Download Receipt</button>
+                </div>
+                <div class="result" id="signResult"></div>
+
+                <hr />
+
+                <h3>2. Verify Media Integrity</h3>
+                <div class="row">
+                    <div style="flex:1;min-width:200px;">
+                        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:4px;">Media File</div>
+                        <input type="file" id="verifyMedia" style="color:var(--muted);" />
+                    </div>
+                    <div style="flex:1;min-width:200px;">
+                        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:4px;">Provenance Receipt
+                            (.aura.json)</div>
+                        <input type="file" id="verifyReceipt" accept=".json" style="color:var(--muted);" />
+                    </div>
+                </div>
+                <div class="row">
+                    <button type="button" class="secondary" onclick="verifyAsset()">Verify Authenticity</button>
+                </div>
+                <div class="result" id="verifyResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = (window.location.protocol === "http:" && window.location.port === "8000")
+            ? ""
+            : "http://127.0.0.1:8000";
+
+        let previewUrl = null;
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        async function parseResponse(res) {
+            const text = await res.text();
+            let data = {};
+            try {
+                data = text ? JSON.parse(text) : {};
+            } catch {
+                data = { detail: text || `HTTP ${res.status}` };
+            }
+            if (!res.ok) {
+                throw new Error(data.detail || `Request failed (${res.status})`);
+            }
+            return data;
+        }
+
+        async function checkBackend() {
+            const dot = document.getElementById("serverDot");
+            const text = document.getElementById("serverStatus");
+            try {
+                const res = await fetch(`${API_BASE}/api/health`);
+                if (!res.ok) throw new Error();
+                dot.style.background = "#22c55e";
+                text.textContent = "Backend online • Armor before upload. Radar on playback.";
+            } catch {
+                dot.style.background = "#ef4444";
+                text.textContent = "Backend offline — run: python app.py";
+            }
+        }
+        checkBackend();
+        setInterval(checkBackend, 3000);
+
+        function switchTab(id, btn) {
+            document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+            btn.classList.add("active");
+        }
+
+        const detectInput = document.getElementById("detectFile");
+        const detectBtn = document.getElementById("detectBtn");
+        const preview = document.getElementById("preview");
+
+        detectInput.addEventListener("change", () => {
+            const file = detectInput.files[0];
+            if (!file) return;
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            document.getElementById("radarLabel").textContent = file.name;
+            preview.src = previewUrl;
+            preview.style.display = "block";
+            detectBtn.disabled = false;
+            document.getElementById("detectResult").style.display = "none";
+        });
+
+        async function runDetection() {
+            const file = detectInput.files[0];
+            if (!file) return;
+            detectBtn.disabled = true;
+            detectBtn.textContent = "Analyzing 10 frames...";
+
+            const form = new FormData();
+            form.append("file", file);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/detect`, { method: "POST", body: form });
+                const data = await parseResponse(res);
+
+                const isFake = data.verdict === "FAKE";
+                const badge = document.getElementById("verdictBadge");
+                badge.textContent = data.verdict;
+                badge.className = "badge " + (isFake ? "fake" : "real");
+
+                document.getElementById("confText").textContent = `${data.confidence}% confidence`;
+                document.getElementById("realPct").textContent = `${data.real_probability}%`;
+                document.getElementById("fakePct").textContent = `${data.fake_probability}%`;
+                document.getElementById("realBar").style.width = `${data.real_probability}%`;
+                document.getElementById("fakeBar").style.width = `${data.fake_probability}%`;
+                document.getElementById("detectMeta").textContent =
+                    `Sampled ${data.frames_analyzed} face-cropped frames • Inference time: ${data.latency_ms} ms`;
+                document.getElementById("detectResult").style.display = "block";
+            } catch (err) {
+                alert("Request error: " + err.message);
+            } finally {
+                detectBtn.disabled = false;
+                detectBtn.textContent = "Analyze Clip";
+            }
+        }
+
+        async function signAsset() {
+            const file = document.getElementById("signFile").files[0];
+            if (!file) return alert("Pick a file to sign first.");
+
+            const form = new FormData();
+            form.append("file", file);
+            form.append("creator", document.getElementById("creatorInput").value || "Madhuravel T");
+
+            try {
+                const res = await fetch(`${API_BASE}/api/sign`, { method: "POST", body: form });
+                const manifest = await parseResponse(res);
+
+                const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${file.name}.aura.json`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                const box = document.getElementById("signResult");
+                box.style.display = "block";
+                box.innerHTML = `
+          <span class="badge real">SIGNED</span>
+          <div class="meta">
+            <div><strong>Creator:</strong> ${escapeHtml(manifest.claim.creator)}</div>
+            <div><strong>SHA-256:</strong> ${escapeHtml(manifest.claim.sha256)}</div>
+            <div><strong>HMAC Signature:</strong> ${escapeHtml(manifest.signature)}</div>
+          </div>
+        `;
+            } catch (err) {
+                alert("Sign error: " + err.message);
+            }
+        }
+
+        async function verifyAsset() {
+            const media = document.getElementById("verifyMedia").files[0];
+            const receipt = document.getElementById("verifyReceipt").files[0];
+            if (!media || !receipt) return alert("Select both the media file and its .aura.json receipt.");
+
+            const form = new FormData();
+            form.append("file", media);
+            form.append("receipt", receipt);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/verify`, { method: "POST", body: form });
+                const data = await parseResponse(res);
+
+                const box = document.getElementById("verifyResult");
+                box.style.display = "block";
+                box.innerHTML = `
+          <span class="badge ${data.authentic ? "real" : "fake"}">
+            ${data.authentic ? "AUTHENTIC — UNMODIFIED" : "TAMPERED OR INVALID"}
+          </span>
+          <div class="meta">
+            <div><strong>Creator:</strong> ${escapeHtml(data.creator)} (${escapeHtml(data.signed_at)})</div>
+            <div><strong>Signature Check:</strong> ${data.signature_valid ? "Valid" : "Failed"}</div>
+            <div><strong>Hash Match:</strong> ${data.hash_matched ? "Exact match" : "Mismatch (file altered)"}</div>
+          </div>
+        `;
+            } catch (err) {
+                alert("Verify error: " + err.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,35 @@
+# Secrets & environment
+.aura_secret.key
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Datasets, videos & generated receipts
+dataset_cropped/
+local_cropped/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.aura.json
+
+# Notebooks & temp files
+.ipynb_checkpoints/
+*.tmp
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
